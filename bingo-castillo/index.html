@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bingo 0 al 100</title>
+  <meta property="og:title" content="Bingo Castillo">
+  <meta property="og:description" content="Un juego de Mateo Cimientos para 1° grado">
+  <meta property="og:url" content="https://mateocimientos.github.io/bingo-castillo/">
+  <meta property="og:image" content="https://mateocimientos.github.io/bingo-castillo/vista.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    /* Todo entra en la pantalla: el tablero usa el alto que queda libre */
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f4f4f4;
+      box-sizing: border-box;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      padding: 1vh 2vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1vh;
+      overflow: hidden;
+    }
+    h1 {
+      margin: 0;
+      font-size: 4vh;
+    }
+    #tablero {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(11, 1fr);
+      gap: 0.6vh;
+      width: min(96vw, 100vh);
+      flex: 1;
+      min-height: 0;
+    }
+    .casilla {
+      border: 1px solid #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: min(4vh, 4.5vw);
+      background: white;
+      border-radius: 5px;
+    }
+    .marcado {
+      background: #4caf50;
+      color: white;
+      font-weight: bold;
+    }
+    button {
+      padding: 1vh 20px;
+      font-size: 3vh;
+      border: none;
+      border-radius: 5px;
+      background: #2196f3;
+      color: white;
+    }
+    #botones {
+      position: relative;
+    }
+    #reset {
+      position: absolute;
+      left: calc(100% + 30px);
+      top: 50%;
+      transform: translateY(-50%);
+      width: 7vh;
+      height: 7vh;
+      padding: 0;
+      border-radius: 50%;
+      background: #e53935;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #reset svg {
+      width: 60%;
+      height: 60%;
+    }
+    #ultimo {
+      margin: 0;
+      font-size: 3.5vh;
+      height: 4.5vh;
+    }
+    #fiesta {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Bingo 0 al 100</h1>
+  <div id="tablero"></div>
+  <div id="botones">
+    <button onclick="sacarNumero()">Sacar número</button>
+    <button id="reset" onclick="empezarDeNuevo()" title="Empezar de nuevo" aria-label="Empezar de nuevo">
+      <svg viewBox="0 0 24 24" fill="white"><path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>
+    </button>
+  </div>
+  <p id="ultimo"></p>
+  <canvas id="fiesta"></canvas>
+
+  <script>
+    const tablero = document.getElementById("tablero");
+    const ultimo = document.getElementById("ultimo");
+
+    // Crear casillas del 0 al 100
+    for (let i = 0; i <= 100; i++) {
+      const div = document.createElement("div");
+      div.classList.add("casilla");
+      div.id = "num" + i;
+      div.textContent = i;
+      tablero.appendChild(div);
+    }
+
+    // Lista de números disponibles
+    let disponibles = Array.from({length: 101}, (_, i) => i);
+
+    function sacarNumero() {
+      if (disponibles.length === 0) {
+        ultimo.textContent = "¡Ya salieron todos los números!";
+        return;
+      }
+      // Elegir aleatorio
+      const index = Math.floor(Math.random() * disponibles.length);
+      const numero = disponibles.splice(index, 1)[0];
+
+      // Marcar en tablero
+      document.getElementById("num" + numero).classList.add("marcado");
+
+      // Mostrar último número
+      ultimo.textContent = "Salió el: " + numero;
+
+      if (disponibles.length === 0) festejar();
+    }
+
+    function empezarDeNuevo() {
+      disponibles = Array.from({length: 101}, (_, i) => i);
+      document.querySelectorAll(".marcado").forEach(c => c.classList.remove("marcado"));
+      ultimo.textContent = "";
+      cortarFiesta();
+    }
+
+    // Festejo al completar el tablero: papel picado y globos
+    const lienzo = document.getElementById("fiesta");
+    const pincel = lienzo.getContext("2d");
+    const colores = ["#e53935", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#fb8c00", "#ec407a"];
+    const azar = (min, max) => min + Math.random() * (max - min);
+    let cuadro = 0;
+
+    function cortarFiesta() {
+      cancelAnimationFrame(cuadro);
+      pincel.clearRect(0, 0, lienzo.width, lienzo.height);
+    }
+
+    function festejar() {
+      cortarFiesta();
+      const ancho = lienzo.width = innerWidth;
+      const alto = lienzo.height = innerHeight;
+
+      const papeles = Array.from({length: 180}, (_, i) => ({
+        x: ancho / 2, y: alto / 2,
+        vx: azar(-0.9, 0.9) * ancho, vy: azar(-1.5, 0.1) * alto,
+        lado: azar(0.012, 0.024) * alto, giro: azar(0, 6), vgiro: azar(-8, 8),
+        color: colores[i % colores.length]
+      }));
+      const globos = Array.from({length: 16}, (_, i) => ({
+        x: (i + azar(0.2, 0.8)) * ancho / 16, y: alto * azar(1.1, 1.7),
+        vy: azar(0.28, 0.4) * alto, r: Math.min(ancho * 0.07, alto * azar(0.05, 0.075)),
+        fase: azar(0, 6), color: colores[i % colores.length]
+      }));
+
+      let antes = performance.now();
+      function dibujar(ahora) {
+        const t = Math.min(Math.max(ahora - antes, 0) / 1000, 0.05);
+        antes = ahora;
+        pincel.clearRect(0, 0, ancho, alto);
+        let quedan = false;
+
+        for (const g of globos) {
+          g.y -= g.vy * t;
+          g.fase += 2 * t;
+          if (g.y < -g.r * 4) continue;
+          quedan = true;
+          const x = g.x + Math.sin(g.fase) * g.r * 0.4;
+          pincel.strokeStyle = "#777";
+          pincel.beginPath();
+          pincel.moveTo(x, g.y + g.r * 1.2);
+          pincel.quadraticCurveTo(x + g.r * 0.4, g.y + g.r * 2, x, g.y + g.r * 3);
+          pincel.stroke();
+          pincel.fillStyle = g.color;
+          pincel.beginPath();
+          pincel.ellipse(x, g.y, g.r, g.r * 1.2, 0, 0, 7);
+          pincel.moveTo(x, g.y + g.r * 1.15);
+          pincel.lineTo(x - g.r * 0.18, g.y + g.r * 1.4);
+          pincel.lineTo(x + g.r * 0.18, g.y + g.r * 1.4);
+          pincel.fill();
+          pincel.fillStyle = "rgba(255,255,255,0.45)";
+          pincel.beginPath();
+          pincel.ellipse(x - g.r * 0.35, g.y - g.r * 0.45, g.r * 0.16, g.r * 0.32, 0.5, 0, 7);
+          pincel.fill();
+        }
+
+        for (const p of papeles) {
+          p.vy += alto * 1.1 * t;
+          p.vx *= 1 - 1.2 * t;
+          p.vy = Math.min(p.vy, alto * 0.35);
+          p.x += p.vx * t;
+          p.y += p.vy * t;
+          p.giro += p.vgiro * t;
+          if (p.y > alto + p.lado) continue;
+          quedan = true;
+          pincel.save();
+          pincel.translate(p.x, p.y);
+          pincel.rotate(p.giro);
+          pincel.scale(1, Math.cos(p.giro * 1.5));
+          pincel.fillStyle = p.color;
+          pincel.fillRect(-p.lado / 2, -p.lado / 3, p.lado, p.lado * 0.66);
+          pincel.restore();
+        }
+
+        if (quedan) cuadro = requestAnimationFrame(dibujar);
+      }
+      cuadro = requestAnimationFrame(dibujar);
+    }
+  </script>
+</body>
+</html>
