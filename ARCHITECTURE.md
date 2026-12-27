@@ -8,4 +8,4 @@ Página pública (GitHub Pages) con juegos para aprender. Sin librerías ni dato
 
 Para sumar un juego: carpeta nueva con su `index.html` y una tarjeta en la portada.
 
-Las banderas de `memotest-mundial` son de Twemoji (CC BY 4.0) y van adentro del archivo, porque Windows no muestra las banderas de emoji.
+Las banderas de `memoria-mundial` son de Twemoji (CC BY 4.0) y van adentro del archivo, porque Windows no muestra las banderas de emoji.
