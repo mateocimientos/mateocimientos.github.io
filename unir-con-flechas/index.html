@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unir con flechas</title>
+<meta property="og:title" content="Unir con flechas">
+<meta property="og:description" content="Un juego de Mateo Cimientos para 1° grado">
+<meta property="og:url" content="https://mateocimientos.github.io/unir-con-flechas/">
+<meta property="og:image" content="https://mateocimientos.github.io/unir-con-flechas/vista.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(#7fd0f7, #d9f2ff);
+  color: #1f3f6e;
+  box-sizing: border-box;
+  height: 100vh; height: 100dvh;
+  margin: 0; padding: 2vh 3vw;
+  display: flex; flex-direction: column; align-items: center; gap: 2vh;
+  overflow: hidden;
+  user-select: none; -webkit-user-select: none;
+}
+header { display: flex; align-items: center; gap: 4vw; height: 8vh; }
+h1 { margin: 0; font-size: min(5vh, 6.5vw); }
+#reset {
+  width: 7vh; height: 7vh; padding: 0;
+  border: none; border-radius: 50%; background: #e53935;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+#reset svg { width: 60%; height: 60%; }
+/* Dibujos a la izquierda, palabras a la derecha y lugar en el medio para las flechas */
+#juego {
+  flex: 1; min-height: 0;
+  width: min(100%, 120vh);
+  display: flex; justify-content: space-between;
+  touch-action: none;
+}
+.columna { display: flex; flex-direction: column; justify-content: space-between; }
+.ficha {
+  height: 15.5vh; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  background: white; border: 0.6vh solid white; border-radius: 2vh;
+  cursor: pointer;
+}
+#dibujos .ficha { width: min(24vh, 27vw); font-size: min(10vh, 18vw); line-height: 1; }
+#dibujos svg { height: 1em; pointer-events: none; }
+#palabras .ficha { width: min(44vh, 42vw); font-size: min(6vh, 6vw); font-weight: bold; }
+.elegida, .unida { border-color: #2e9e4f; }
+.unida { cursor: default; }
+#flechas, #fiesta { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#flechas line { stroke: #2e9e4f; stroke-width: 1vh; stroke-linecap: round; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Unir con flechas</h1>
+  <button id="reset" onclick="empezar()" title="Empezar de nuevo" aria-label="Empezar de nuevo"><svg viewBox="0 0 24 24" fill="white"><path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg></button>
+</header>
+<div id="juego">
+  <div class="columna" id="dibujos"></div>
+  <div class="columna" id="palabras"></div>
+</div>
+<svg id="flechas">
+  <defs><marker id="punta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2e9e4f"/></marker></defs>
+  <g id="lineas"></g>
+</svg>
+<canvas id="fiesta"></canvas>
+
+<script>
+// No existe un emoji de mesa: va dibujada
+const mesa = '<svg viewBox="0 0 100 80"><path d="M16 24h10l-3 54h-8zM74 24h10l1 54h-8z" fill="#8d5a34"/><rect x="4" y="12" width="92" height="15" rx="4" fill="#b87a4b"/></svg>';
+// Para sumar palabras: ["PALABRA", "dibujo"]
+const objetos = [
+  ["MESA", mesa], ["SILLA", "🪑"], ["PELOTA", "⚽"], ["CAMA", "🛏️"], ["LIBRO", "📕"],
+  ["LÁPIZ", "✏️"], ["TIJERA", "✂️"], ["PUERTA", "🚪"], ["LLAVE", "🔑"], ["RELOJ", "⏰"],
+  ["TAZA", "☕"], ["AUTO", "🚗"], ["BARCO", "⛵"], ["GLOBO", "🎈"], ["MOCHILA", "🎒"],
+  ["ZAPATILLA", "👟"], ["PARAGUAS", "☂️"], ["GUITARRA", "🎸"], ["AVIÓN", "✈️"], ["REGALO", "🎁"]
+];
+const POR_RONDA = 5;
+const $ = id => document.getElementById(id);
+let porJugar = objetos.slice();   // la primera ronda trae las cinco primeras
+let uniones = [];                 // [dibujo, palabra] ya unidos
+let desde = null, dedo = null;
+
+function mezclar(lista) {
+  const a = lista.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function empezar() {
+  if (!porJugar.length) porJugar = mezclar(objetos);
+  const ronda = mezclar(porJugar.splice(0, POR_RONDA));
+  if (porJugar.length) porJugar = mezclar(porJugar);
+  // Ninguna palabra queda justo enfrente de su dibujo
+  let otras;
+  do otras = mezclar(ronda); while (otras.some((o, i) => o === ronda[i]));
+  poner($("dibujos"), ronda, 1);
+  poner($("palabras"), otras, 0);
+  uniones = [];
+  soltar();
+  $("titulo").textContent = "Unir con flechas";
+  cortarFiesta();
+}
+
+function poner(columna, lista, cual) {
+  columna.innerHTML = "";
+  for (const o of lista) {
+    const f = document.createElement("div");
+    f.className = "ficha";
+    f.dataset.palabra = o[0];
+    f.innerHTML = o[cual];
+    columna.appendChild(f);
+  }
+}
+
+// Punto del borde de la ficha que mira hacia el medio
+function borde(f) {
+  const r = f.getBoundingClientRect();
+  return [f.parentNode.id === "dibujos" ? r.right : r.left, r.top + r.height / 2];
+}
+
+function dibujarFlechas(x, y) {
+  const lineas = uniones.map(([d, p]) => [borde(d), borde(p)]);
+  if (desde && x !== undefined) lineas.push([borde(desde), [x, y]]);
+  $("lineas").innerHTML = lineas.map(([a, b]) =>
+    `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" marker-end="url(#punta)"/>`).join("");
+}
+
+function soltar() {
+  if (desde) desde.classList.remove("elegida");
+  desde = dedo = null;
+  dibujarFlechas();
+}
+
+// Ficha libre de la otra columna; perdona si el dedo cae apenas afuera
+function destino(x, y) {
+  const m = innerHeight * 0.01;
+  return [...document.querySelectorAll(".ficha:not(.unida)")].find(f => {
+    const r = f.getBoundingClientRect();
+    return f.parentNode !== desde.parentNode &&
+      x > r.left - m * 3 && x < r.right + m * 3 && y > r.top - m && y < r.bottom + m;
+  });
+}
+
+$("juego").addEventListener("pointerdown", e => {
+  const f = e.target.closest(".ficha:not(.unida)");
+  if (!f || dedo !== null) return;
+  e.preventDefault();
+  desde = f; dedo = e.pointerId;
+  f.classList.add("elegida");
+});
+addEventListener("pointermove", e => { if (e.pointerId === dedo) dibujarFlechas(e.clientX, e.clientY); });
+addEventListener("pointercancel", e => { if (e.pointerId === dedo) soltar(); });
+addEventListener("pointerup", e => {
+  if (e.pointerId !== dedo) return;
+  const a = desde, b = destino(e.clientX, e.clientY);
+  if (b && a.dataset.palabra === b.dataset.palabra) {
+    a.classList.add("unida"); b.classList.add("unida");
+    uniones.push(a.parentNode.id === "dibujos" ? [a, b] : [b, a]);
+  }
+  soltar();
+  if (uniones.length === POR_RONDA && b) {
+    $("titulo").textContent = "¡MUY BIEN!";
+    festejar();
+  }
+});
+addEventListener("resize", () => dibujarFlechas());
+
+// Festejo al completar el tablero: papel picado y globos
+const lienzo = document.getElementById("fiesta");
+const pincel = lienzo.getContext("2d");
+const colores = ["#e53935", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#fb8c00", "#ec407a"];
+const azar = (min, max) => min + Math.random() * (max - min);
+let cuadro = 0;
+
+function cortarFiesta() {
+  cancelAnimationFrame(cuadro);
+  pincel.clearRect(0, 0, lienzo.width, lienzo.height);
+}
+
+function festejar() {
+  cortarFiesta();
+  const ancho = lienzo.width = innerWidth;
+  const alto = lienzo.height = innerHeight;
+
+  const papeles = Array.from({length: 180}, (_, i) => ({
+    x: ancho / 2, y: alto / 2,
+    vx: azar(-0.9, 0.9) * ancho, vy: azar(-1.5, 0.1) * alto,
+    lado: azar(0.012, 0.024) * alto, giro: azar(0, 6), vgiro: azar(-8, 8),
+    color: colores[i % colores.length]
+  }));
+  const globos = Array.from({length: 16}, (_, i) => ({
+    x: (i + azar(0.2, 0.8)) * ancho / 16, y: alto * azar(1.1, 1.7),
+    vy: azar(0.28, 0.4) * alto, r: Math.min(ancho * 0.07, alto * azar(0.05, 0.075)),
+    fase: azar(0, 6), color: colores[i % colores.length]
+  }));
+
+  let antes = performance.now();
+  function dibujar(ahora) {
+    const t = Math.min(Math.max(ahora - antes, 0) / 1000, 0.05);
+    antes = ahora;
+    pincel.clearRect(0, 0, ancho, alto);
+    let quedan = false;
+
+    for (const g of globos) {
+      g.y -= g.vy * t;
+      g.fase += 2 * t;
+      if (g.y < -g.r * 4) continue;
+      quedan = true;
+      const x = g.x + Math.sin(g.fase) * g.r * 0.4;
+      pincel.strokeStyle = "#777";
+      pincel.beginPath();
+      pincel.moveTo(x, g.y + g.r * 1.2);
+      pincel.quadraticCurveTo(x + g.r * 0.4, g.y + g.r * 2, x, g.y + g.r * 3);
+      pincel.stroke();
+      pincel.fillStyle = g.color;
+      pincel.beginPath();
+      pincel.ellipse(x, g.y, g.r, g.r * 1.2, 0, 0, 7);
+      pincel.moveTo(x, g.y + g.r * 1.15);
+      pincel.lineTo(x - g.r * 0.18, g.y + g.r * 1.4);
+      pincel.lineTo(x + g.r * 0.18, g.y + g.r * 1.4);
+      pincel.fill();
+      pincel.fillStyle = "rgba(255,255,255,0.45)";
+      pincel.beginPath();
+      pincel.ellipse(x - g.r * 0.35, g.y - g.r * 0.45, g.r * 0.16, g.r * 0.32, 0.5, 0, 7);
+      pincel.fill();
+    }
+
+    for (const p of papeles) {
+      p.vy += alto * 1.1 * t;
+      p.vx *= 1 - 1.2 * t;
+      p.vy = Math.min(p.vy, alto * 0.35);
+      p.x += p.vx * t;
+      p.y += p.vy * t;
+      p.giro += p.vgiro * t;
+      if (p.y > alto + p.lado) continue;
+      quedan = true;
+      pincel.save();
+      pincel.translate(p.x, p.y);
+      pincel.rotate(p.giro);
+      pincel.scale(1, Math.cos(p.giro * 1.5));
+      pincel.fillStyle = p.color;
+      pincel.fillRect(-p.lado / 2, -p.lado / 3, p.lado, p.lado * 0.66);
+      pincel.restore();
+    }
+
+    if (quedan) cuadro = requestAnimationFrame(dibujar);
+  }
+  cuadro = requestAnimationFrame(dibujar);
+}
+
+empezar();
+</script>
+</body>
+</html>

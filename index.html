@@ -36,6 +36,10 @@
     box-shadow: 0 1vh 0 rgba(34, 64, 107, 0.25);
   }
   .juego svg { display: block; width: 100%; margin-bottom: 2vh; }
+/* En la compu, tarjetas más chicas para que entren todas sin desplazarse */
+@media (orientation: landscape) {
+  .juego { width: 30vh; font-size: 3vh; }
+}
 </style>
 </head>
 <body>
@@ -64,6 +68,10 @@
   <a class="juego" href="bingo-pitagorico/index.html">
     <svg viewBox="0 0 200 130" aria-hidden="true"><path fill="#a9825a" d="M10 130V20h20v14h20V20h20v14h20V20h20v14h20V20h20v14h20V20h20v110z"/><g font-family="Arial" font-weight="bold" font-size="24" text-anchor="middle"><rect x="22" y="46" width="48" height="34" rx="6" fill="#6d4c33"/><text x="46" y="72" fill="white">×</text><rect x="76" y="46" width="48" height="34" rx="6" fill="#6d4c33"/><text x="100" y="72" fill="white">3</text><rect x="130" y="46" width="48" height="34" rx="6" fill="#6d4c33"/><text x="154" y="72" fill="white">4</text><rect x="22" y="88" width="48" height="34" rx="6" fill="#6d4c33"/><text x="46" y="114" fill="white">5</text><rect x="76" y="88" width="48" height="34" rx="6" fill="#2e9e4f"/><text x="100" y="114" fill="white">15</text><rect x="130" y="88" width="48" height="34" rx="6" fill="#fffaf0"/><text x="154" y="114" fill="white"></text></g></svg>
     Bingo Pitagórico
+  </a>
+  <a class="juego" href="unir-con-flechas/index.html">
+    <svg viewBox="0 0 200 130" aria-hidden="true"><rect width="200" height="130" rx="12" fill="#8fd3f7"/><g fill="white"><rect x="10" y="10" width="54" height="50" rx="8"/><rect x="10" y="70" width="54" height="50" rx="8"/><rect x="112" y="10" width="78" height="50" rx="8"/><rect x="112" y="70" width="78" height="50" rx="8"/></g><g font-size="34" text-anchor="middle"><text x="37" y="47">⚽</text><text x="37" y="107">🪑</text></g><g font-family="Arial" font-weight="bold" font-size="17" text-anchor="middle" fill="#1f3f6e"><text x="151" y="41">SILLA</text><text x="151" y="101">PELOTA</text></g><g stroke="#2e9e4f" stroke-width="4" fill="#2e9e4f"><path d="M64 35L103 85M64 95L103 45"/><path stroke="none" d="M112 96L96 87L107 78zM112 34L107 52L96 43z"/></g></svg>
+    Unir con flechas
   </a>
 </main>
 </body>
